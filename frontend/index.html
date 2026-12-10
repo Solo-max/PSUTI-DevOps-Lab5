@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="description" content="Афиша мероприятий города Казани" />
+        <title>Kazan Events — Афиша Казани</title>
+        <link rel="stylesheet" href="style.css" />
+        <script src="script.js" defer></script>
+    </head>
+    <body>
+        <header class="header">
+            <div class="header-inner">
+                <a class="logo" href="#">
+                    <span class="logo-mark">K</span>
+                    <span>Kazan<span class="logo-light">Events</span></span>
+                </a>
+
+                <nav class="navigation">
+                    <a href="#events">Афиша</a>
+                    <a href="#about">О проекте</a>
+                    <a href="docs" target="_blank">API</a>
+                </nav>
+
+                <div class="api-status">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span id="statusText">Проверка сервера...</span>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <section class="hero">
+                <div class="hero-content">
+                    <div class="eyebrow"><span></span> ГОРОД СОБЫТИЙ</div>
+
+                    <h1>Казань.<br />Время <span>впечатлений.</span></h1>
+
+                    <p>
+                        Концерты, выставки, фестивали и другие события. Найди
+                        мероприятие, которое сделает твой день особенным.
+                    </p>
+
+                    <a href="#events" class="primary-button">
+                        Смотреть афишу <span>→</span>
+                    </a>
+                </div>
+
+                <div class="hero-decoration">
+                    <div class="hero-circle circle-one"></div>
+                    <div class="hero-circle circle-two"></div>
+                    <div class="hero-symbol">KZN</div>
+                    <div class="hero-caption">DISCOVER YOUR CITY</div>
+                </div>
+            </section>
+
+            <section class="stats" id="about">
+                <div class="stat-item">
+                    <span class="stat-number" id="eventCount">—</span>
+                    <span class="stat-label">Мероприятий</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" id="venueCount">—</span>
+                    <span class="stat-label">Площадок</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number" id="artistCount">—</span>
+                    <span class="stat-label">Исполнителей</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">24/7</span>
+                    <span class="stat-label">Доступ к афише</span>
+                </div>
+            </section>
+
+            <section class="events-section" id="events">
+                <div class="section-heading">
+                    <div>
+                        <div class="eyebrow dark-eyebrow">
+                            ВЫБИРАЙ И ОТКРЫВАЙ
+                        </div>
+                        <h2>Афиша мероприятий</h2>
+                        <p>Актуальные события из каталога Kazan Events</p>
+                    </div>
+                </div>
+
+                <div class="filters">
+                    <div class="search-box">
+                        <span>⌕</span>
+                        <input
+                            type="search"
+                            id="searchInput"
+                            placeholder="Название мероприятия..."
+                        />
+                    </div>
+
+                    <select id="genreFilter">
+                        <option value="">Все жанры</option>
+                    </select>
+
+                    <select id="districtFilter">
+                        <option value="">Все районы</option>
+                    </select>
+
+                    <input
+                        type="date"
+                        id="dateFilter"
+                        aria-label="Дата мероприятия"
+                    />
+
+                    <input
+                        type="number"
+                        id="priceFilter"
+                        placeholder="Цена до, ₽"
+                        min="0"
+                    />
+
+                    <button class="reset-button" id="resetFilters">
+                        Сбросить
+                    </button>
+                </div>
+
+                <div class="results-heading">
+                    <span id="resultsCount">Загрузка мероприятий...</span>
+                    <span class="results-note"
+                        >Данные загружаются с сервера</span
+                    >
+                </div>
+
+                <div class="event-grid" id="eventGrid">
+                    <div class="loading">Загружаем мероприятия...</div>
+                </div>
+
+                <div class="pagination">
+                    <button id="prevPage" disabled>← Назад</button>
+                    <span id="pageInfo">Страница 1</span>
+                    <button id="nextPage" disabled>Далее →</button>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <div class="footer-inner">
+                <a class="logo footer-logo" href="#">
+                    <span class="logo-mark">K</span>
+                    <span>Kazan<span class="logo-light">Events</span></span>
+                </a>
+                <span>Учебный проект DevOps Lab 5</span>
+                <span>© 2026 Kazan Events</span>
+            </div>
+        </footer>
+
+        <div class="modal" id="eventModal" aria-hidden="true">
+            <div class="modal-backdrop" id="modalBackdrop"></div>
+            <div class="modal-content">
+                <button
+                    class="modal-close"
+                    id="modalClose"
+                    aria-label="Закрыть"
+                >
+                    ×
+                </button>
+                <div id="modalBody"></div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+    </body>
+</html>
