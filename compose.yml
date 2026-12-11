@@ -1,5 +1,4 @@
 services:
-    # База данных PostgreSQL с расширением PostGIS
     db:
         image: postgis/postgis:17-3.6
         container_name: kazan-db
@@ -22,7 +21,6 @@ services:
         networks:
             - app-network
 
-    # Готовый Backend из репозитория преподавателя
     backend:
         image: ghcr.io/nelkor/kazan-events:latest
         container_name: kazan-backend
@@ -54,7 +52,6 @@ services:
         networks:
             - app-network
 
-    # Frontend и NGINX
     frontend:
         image: nginx:alpine
         container_name: kazan-frontend

@@ -222,38 +222,40 @@ function renderEvents() {
             const venue = event.venue?.name || "Площадка не указана";
 
             return `
-            <article class="event-card" data-id="${escapeHTML(event.id)}">
-                <div class="event-poster">
-                    <span class="poster-label">${escapeHTML(genre)}</span>
-                    <span class="age-label">${escapeHTML(event.age_rating)}+</span>
-                </div>
-
-                <div class="event-info">
-                    <div class="event-date">
-                        ${escapeHTML(formatDate(event.starts_at))}
+                <article class="event-card" data-id="${escapeHTML(event.id)}">
+                    <div class="event-poster">
+                        <span class="poster-label">${escapeHTML(genre)}</span>
+                        <span class="age-label">${escapeHTML(event.age_rating)}+</span>
                     </div>
 
-                    <h3>${escapeHTML(event.title)}</h3>
+                    <div class="event-info">
+                        <div class="event-date">
+                            ${escapeHTML(formatDate(event.starts_at))}
+                        </div>
 
-                    <p class="event-description">
-                        ${escapeHTML(artist)}
-                    </p>
+                        <h3>${escapeHTML(event.title)}</h3>
 
-                    <div class="event-meta">
-                        <span class="event-venue">
-                            ${escapeHTML(venue)}
-                        </span>
-                        <span class="event-price">
-                            ${escapeHTML(formatPrice(event.price_rub))}
-                        </span>
+                        <p class="event-description">
+                            ${escapeHTML(artist)}
+                        </p>
+
+                        <div class="event-meta">
+                            <span class="event-venue">
+                                ${escapeHTML(venue)}
+                            </span>
+
+                            <span class="event-price">
+                                ${escapeHTML(formatPrice(event.price_rub))}
+                            </span>
+                        </div>
                     </div>
-                </div>
-            </article>
-        `;
+                </article>
+            `;
         })
         .join("");
 }
 
+// Открытие подробной информации о мероприятии
 function openEvent(event) {
     const genre = getGenreName(event.genre_code);
 
@@ -304,10 +306,164 @@ function openEvent(event) {
             <strong>Статус:</strong>
             ${escapeHTML(event.status)}
         </div>
+
+        <div class="alternatives-action">
+            <button type="button" class="primary-button" id="findAlternatives">
+                Найти похожие мероприятия
+            </button>
+        </div>
+
+        <section class="alternatives-section" id="alternativesPanel" hidden>
+            <h3>Похожие мероприятия</h3>
+            <div id="alternativesResults"></div>
+        </section>
     `;
 
     elements.modal.classList.add("open");
     elements.modal.setAttribute("aria-hidden", "false");
+
+    document
+        .getElementById("findAlternatives")
+        .addEventListener("click", () => {
+            loadAlternativeEvents(event);
+        });
+}
+
+// Поиск мероприятий того же жанра с близкой стоимостью
+async function loadAlternativeEvents(selectedEvent) {
+    const button = document.getElementById("findAlternatives");
+    const panel = document.getElementById("alternativesPanel");
+    const results = document.getElementById("alternativesResults");
+
+    if (!selectedEvent.genre_code) {
+        panel.hidden = false;
+        results.textContent = "У мероприятия не указан жанр.";
+        return;
+    }
+
+    const originalPrice = Number(selectedEvent.price_rub);
+
+    if (
+        selectedEvent.price_rub === null ||
+        selectedEvent.price_rub === undefined ||
+        !Number.isFinite(originalPrice)
+    ) {
+        panel.hidden = false;
+        results.textContent = "У исходного мероприятия не указана цена.";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Ищем альтернативы...";
+
+    panel.hidden = false;
+    results.textContent = "Загружаем мероприятия...";
+
+    try {
+        const pageSize = 100;
+
+        const params = new URLSearchParams({
+            page: "1",
+            page_size: String(pageSize),
+            genre_code: selectedEvent.genre_code,
+            status: "published",
+            include: "venue,artist",
+        });
+
+        const firstPage = await apiRequest("/events?" + params.toString());
+
+        let events = firstPage.data || [];
+
+        const total = firstPage.meta?.total ?? events.length;
+        const totalPages = Math.ceil(total / pageSize);
+
+        // Загружаем остальные страницы, если они есть
+        if (totalPages > 1) {
+            const requests = [];
+
+            for (let page = 2; page <= totalPages; page++) {
+                const pageParams = new URLSearchParams(params);
+                pageParams.set("page", String(page));
+
+                requests.push(apiRequest("/events?" + pageParams.toString()));
+            }
+
+            const pages = await Promise.all(requests);
+
+            for (const result of pages) {
+                events.push(...(result.data || []));
+            }
+        }
+
+        // Исключаем исходное мероприятие и записи без цены
+        const alternatives = events
+            .filter(
+                (event) =>
+                    String(event.id) !== String(selectedEvent.id) &&
+                    event.price_rub !== null &&
+                    event.price_rub !== undefined &&
+                    Number.isFinite(Number(event.price_rub)),
+            )
+            .map((event) => ({
+                ...event,
+                priceDifference: Math.abs(
+                    Number(event.price_rub) - originalPrice,
+                ),
+            }))
+            // Сначала показываем мероприятия с наиболее близкой ценой
+            .sort((a, b) => a.priceDifference - b.priceDifference);
+
+        if (alternatives.length === 0) {
+            results.innerHTML = "<p>Подходящих альтернатив не найдено.</p>";
+            return;
+        }
+
+        results.innerHTML = `
+            <div class="alternatives-list">
+                ${alternatives
+                    .map((event) => {
+                        const difference =
+                            Number(event.price_rub) - originalPrice;
+
+                        let differenceText;
+
+                        if (difference === 0) {
+                            differenceText = "Такая же цена";
+                        } else if (difference < 0) {
+                            differenceText = `На ${formatPrice(Math.abs(difference))} дешевле`;
+                        } else {
+                            differenceText = `На ${formatPrice(difference)} дороже`;
+                        }
+
+                        return `
+                        <div class="alternative-item">
+                            <div>
+                                <h4>${escapeHTML(event.title)}</h4>
+
+                                <p>
+                                    ${escapeHTML(formatDate(event.starts_at))}
+                                </p>
+
+                                <span>
+                                    ${escapeHTML(differenceText)}
+                                </span>
+                            </div>
+
+                            <strong>
+                                ${escapeHTML(formatPrice(event.price_rub))}
+                            </strong>
+                        </div>
+                    `;
+                    })
+                    .join("")}
+            </div>
+        `;
+    } catch (error) {
+        results.textContent = "Не удалось найти альтернативы: " + error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "Найти похожие мероприятия";
+    }
 }
 
 function closeModal() {
@@ -365,13 +521,14 @@ elements.grid.addEventListener("click", (event) => {
 
     if (!card) return;
 
-    const selected = state.events.find((item) => item.id === card.dataset.id);
+    const selected = state.events.find(
+        (item) => String(item.id) === card.dataset.id,
+    );
 
     if (selected) openEvent(selected);
 });
 
 document.getElementById("modalClose").addEventListener("click", closeModal);
-
 document.getElementById("modalBackdrop").addEventListener("click", closeModal);
 
 document.addEventListener("keydown", (event) => {

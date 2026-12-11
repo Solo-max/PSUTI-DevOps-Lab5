@@ -670,3 +670,80 @@ select {
         padding: 20px;
     }
 }
+
+/* Поиск альтернативных мероприятий */
+
+.alternatives-action {
+    margin-top: 24px;
+}
+
+.alternatives-action button {
+    border: none;
+    cursor: pointer;
+}
+
+.alternatives-action button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.alternatives-section {
+    margin-top: 25px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+}
+
+.alternatives-section h3 {
+    margin-bottom: 16px;
+    font-size: 20px;
+}
+
+.alternatives-list {
+    display: grid;
+    gap: 12px;
+}
+
+.alternative-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 15px;
+    background: var(--background);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.alternative-item h4 {
+    font-size: 15px;
+    margin-bottom: 6px;
+}
+
+.alternative-item p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+.alternative-item span {
+    color: #718c3b;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.alternative-item strong {
+    white-space: nowrap;
+    font-size: 15px;
+}
+
+.alternatives-action button:focus-visible {
+    outline: 2px solid var(--dark);
+    outline-offset: 3px;
+}
+
+@media (max-width: 500px) {
+    .alternative-item {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
